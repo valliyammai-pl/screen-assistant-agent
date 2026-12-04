@@ -31,7 +31,7 @@ A lightweight multimodal screen assistant powered by **Gemini 2.5 Flash**, offer
                                         v
                           +---------------------------+
                           |  Google Gemini API        |
-                          |  Model: gemini-2.5-flash  |
+                          |  Model: gemini-3.5-flash-lite  |
                           +---------------------------+
 ```
 

@@ -576,7 +576,7 @@
 
     const badge = document.createElement("span");
     badge.className = "model-badge";
-    badge.textContent = modelName || "gemini-2.5-flash";
+    badge.textContent = modelName || "gemini-3.5-flash-lite";
 
     const copyAllBtn = document.createElement("button");
     copyAllBtn.type = "button";
