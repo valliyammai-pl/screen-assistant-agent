@@ -1,0 +1,7 @@
+google-genai
+mss
+pillow
+python-dotenv
+rich
+fastapi
+uvicorn

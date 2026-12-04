@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Screen Assistant Agent</title>
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem('theme-preference') || 'system';
+        var resolved = pref === 'system'
+          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : pref;
+        if (resolved !== 'light' && resolved !== 'dark') resolved = 'light';
+        document.documentElement.setAttribute('data-theme', resolved);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1 class="brand-title">Screen Assistant</h1>
+          <p class="brand-subtitle">Visual workspace powered by Gemini 2.5 Flash</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="theme-switcher" role="group" aria-label="Theme preference">
+          <button type="button" class="theme-btn" data-theme-choice="light">Light</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark">Dark</button>
+          <button type="button" class="theme-btn" data-theme-choice="system">System</button>
+        </div>
+
+        <button type="button" id="openSettingsBtn" class="btn btn-secondary" aria-haspopup="dialog" aria-controls="settingsDrawer">
+          <span class="key-dot" id="keyStatusDot" aria-hidden="true"></span>
+          <span>API Key</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel capture-panel" aria-labelledby="captureHeading">
+        <div class="panel-header">
+          <div>
+            <h2 id="captureHeading" class="panel-title">Screen Capture</h2>
+            <p class="panel-caption">Share a screen, window, or browser tab to inspect.</p>
+          </div>
+          <div class="capture-actions">
+            <button type="button" id="captureBtn" class="btn btn-primary">Capture Screen</button>
+            <label class="btn btn-secondary file-upload-label" for="imageFileInput">
+              Upload
+              <input type="file" id="imageFileInput" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div id="previewCard" class="preview-card is-empty">
+          <div id="previewEmpty" class="preview-empty">
+            <div class="preview-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                <path d="M8 21h8"></path>
+                <path d="M12 17v4"></path>
+              </svg>
+            </div>
+            <p class="preview-empty-title">No screen captured yet</p>
+            <p class="preview-empty-hint">Click <strong>Capture Screen</strong>, upload an image, or paste a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</p>
+          </div>
+
+          <div id="previewActive" class="preview-active" hidden>
+            <div class="preview-media-wrap">
+              <img id="previewImage" class="preview-image" alt="Captured screen preview" />
+            </div>
+            <div class="preview-meta">
+              <span id="previewMetaText" class="meta-text">Ready</span>
+              <div class="preview-meta-actions">
+                <button type="button" id="recaptureBtn" class="btn btn-ghost btn-sm">Recapture</button>
+                <button type="button" id="clearCaptureBtn" class="btn btn-ghost btn-sm">Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel assistant-panel" aria-labelledby="assistantHeading">
+        <div class="panel-header">
+          <div>
+            <h2 id="assistantHeading" class="panel-title">Ask Assistant</h2>
+            <p class="panel-caption">Choose a quick prompt or ask your own question.</p>
+          </div>
+          <span id="serverStatusBadge" class="status-pill">Ready</span>
+        </div>
+
+        <div class="chips-row" role="list" aria-label="Quick-action prompts">
+          <button type="button" class="chip" data-prompt="Explain what is on my screen and summarize the main context.">Explain screen</button>
+          <button type="button" class="chip" data-prompt="Identify any error messages or issues visible on screen and explain how to fix them.">Debug error</button>
+          <button type="button" class="chip" data-prompt="Extract the key text, tables, or numbers visible in this screenshot cleanly as Markdown.">Extract text</button>
+          <button type="button" class="chip" data-prompt="Review the UI, typography, and layout visible here and suggest concise improvements.">Review UI</button>
+          <button type="button" class="chip" data-prompt="Write clean code or commands to accomplish the task shown on screen.">Suggest code</button>
+        </div>
+
+        <form id="promptForm" class="prompt-form">
+          <div class="prompt-input-wrap">
+            <textarea
+              id="promptInput"
+              class="prompt-textarea"
+              rows="3"
+              placeholder="Ask about what is on your screen... (Enter to send, Shift+Enter for new line)"
+            ></textarea>
+            <div class="prompt-toolbar">
+              <div class="toolbar-left">
+                <button type="button" id="micBtn" class="btn btn-ghost btn-sm mic-btn" title="Voice input (Web Speech API)" aria-pressed="false">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="22"></line>
+                  </svg>
+                  <span id="micBtnLabel">Speak</span>
+                </button>
+                <span id="micStatus" class="mic-status" aria-live="polite"></span>
+              </div>
+              <button type="submit" id="analyzeBtn" class="btn btn-primary">Analyze Screen</button>
+            </div>
+          </div>
+        </form>
+
+        <div id="responseRegion" class="response-region" aria-live="polite">
+          <div class="response-placeholder">
+            Analysis responses will appear here with formatted Markdown and copyable code blocks.
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Slide-over GEMINI_API_KEY Settings Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+  <aside
+    id="settingsDrawer"
+    class="settings-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawerTitle"
+    aria-hidden="true"
+  >
+    <div class="drawer-header">
+      <div>
+        <h2 id="drawerTitle" class="drawer-title">API Settings</h2>
+        <p class="drawer-subtitle">Optional browser override for <code>GEMINI_API_KEY</code></p>
+      </div>
+      <button type="button" id="closeSettingsBtn" class="btn btn-ghost btn-sm" aria-label="Close settings">Close</button>
+    </div>
+
+    <div class="drawer-body">
+      <p class="drawer-note">
+        Leave blank to use the server's <code>.env</code> <code>GEMINI_API_KEY</code> via <code>/api/analyze</code>.
+        If you save a key here, it stays in your browser's <code>localStorage</code> and is sent via the <code>X-API-Key</code> header.
+      </p>
+
+      <form id="settingsForm" class="settings-form">
+        <label for="apiKeyInput" class="field-label">Gemini API Key</label>
+        <div class="key-input-row">
+          <input
+            type="password"
+            id="apiKeyInput"
+            class="text-input"
+            placeholder="AIza..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" id="toggleKeyVisibilityBtn" class="btn btn-secondary btn-sm">Show</button>
+        </div>
+
+        <div class="drawer-actions">
+          <button type="submit" class="btn btn-primary">Save Key</button>
+          <button type="button" id="clearApiKeyBtn" class="btn btn-secondary">Use Server .env</button>
+        </div>
+      </form>
+
+      <div id="drawerFeedback" class="drawer-feedback" role="status" aria-live="polite"></div>
+    </div>
+  </aside>
+
+  <script src="/app.js"></script>
+</body>
+</html>
